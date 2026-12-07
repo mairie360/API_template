@@ -79,7 +79,8 @@ Le template ne contient aucun endpoint métier. Suivre la structure des autres A
 Every endpoint ships its access-denial tests as well as its happy path (`tests/auth_gate_test.rs`
 shows the pattern): non-admin on an admin route, another user reading / modifying / deleting the
 resource, an id in the body that differs from the id in the URL. `endpoints/` counts in the 60 %
-coverage gate.
+coverage gate. Every operation also goes into `access-matrix.yaml` (who may call it), which
+`tests/endpoints/access_matrix.rs` checks against the spec and the running app (see `CLAUDE.md`).
 
 A write that needs several queries (create a resource then its members, check access then act)
 goes through one transaction: `state.get_smart_db().begin()`, the queries on the transaction, then
