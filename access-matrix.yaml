@@ -1,0 +1,26 @@
+# Access matrix of the API (same convention as the crates of Mairie360_API).
+#
+# A decision of the mairie, proposed by Mairie 360: for every operation of the OpenAPI, who may
+# call it. tests/endpoints/access_matrix.rs reads the spec the API serves and fails when an
+# operation is missing here or listed here without existing, or when `public` disagrees with the
+# `security` of the spec; then it calls every operation without a session and as a user of each
+# role, and checks the answer: an allowed caller never gets 401 / 403 / 404, any other caller gets
+# 403 (401 without a session). Change this file and the code together: a new route is added here in
+# the same commit.
+#
+# Keys of an operation ("METHOD /path" of the OpenAPI):
+#   access     public          no session needed (`security: []` in the spec)
+#              authenticated   behind the JWT gate of `/api`
+#   roles      roles that pass (an authenticated operation needs at least one)
+#   ownership  relations to the resource that pass (creator, member, ...): the API defines them
+#              and extends the test to call the operation as each relation, like Mairie360_API
+#   personal   personal fields of the answer (gdpr/inventory.yaml of Database), for the review
+#   note       the rule when it is not obvious
+
+version: 1
+api: template # change api name
+roles: [Admin, Maire, Responsable, User, Guest]
+
+operations:
+  GET /health: {access: public, note: "liveness probe, no data"}
+  GET /ready: {access: public, note: "readiness probe (Postgres), no data"}
