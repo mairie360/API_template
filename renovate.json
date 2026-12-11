@@ -18,6 +18,14 @@
       ],
       "automerge": true,
       "ignoreTests": true
+    },
+    {
+      "description": "The public API of mairie360_api_lib exposes jsonwebtoken types (keys, header, errors): the lib and the dev-dependency on jsonwebtoken move in the same PR, so the template never builds two jsonwebtoken majors",
+      "matchPackageNames": [
+        "mairie360_api_lib",
+        "jsonwebtoken"
+      ],
+      "groupName": "mairie360_api_lib and jsonwebtoken"
     }
   ],
   "lockFileMaintenance": {
