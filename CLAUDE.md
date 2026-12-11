@@ -53,6 +53,20 @@ Access denials are tested, not assumed (MAIR-419): `tests/auth_gate_test.rs` che
 adds its own negative tests next to the positive ones: non-admin on an admin route, another user reading /
 modifying / deleting the resource, an id in the body that differs from the id in the URL.
 
+## Access matrix
+
+`access-matrix.yaml` says, for every operation of the OpenAPI (`"METHOD /path"`), who may call it: `access`
+(`public` or `authenticated`), the `roles` that pass (Admin, Maire, Responsable, User, Guest), the `ownership`
+relations that pass (creator, member, ...), the `personal` fields of the answer and a `note` when the rule is not
+obvious. It is the same convention as every crate of Mairie360_API: a decision of the mairie, reviewed with the code.
+`tests/endpoints/access_matrix.rs` reads the spec the API serves and fails when an operation is missing from the
+matrix, listed without existing, or marked `public` while the spec requires the `jwt` scheme (or the reverse); it
+then calls every operation without a session (`401` expected on an authenticated one) and as a user of each role:
+an allowed caller never gets `401` / `403` / `404`, any other gets `403`. The template only lists `GET /health` and
+`GET /ready`. A new route goes into the matrix in the same commit, and `request()` of the test learns to build a
+valid call for it (path ids, query, example body); an operation that depends on a relation to a resource extends
+the test to call it as each relation (see `crates/calendar/tests/endpoints/access_matrix.rs` of Mairie360_API).
+
 End-to-end harnesses (what CI runs on `main` after the dev release; each spins up its own stack from a
 standalone compose file, so env/image changes must be mirrored in all of them): `./integration_test.sh`
 (`docker-compose-integration.yml`, newman replaying `tests/postman/collection.json` with
