@@ -10,6 +10,13 @@
 COMPOSE_FILE="docker-compose-performance.yml"
 SERVICE_NAME="k6-perf-test"
 
+# Modules to test, chosen before anything is built so that an unknown name fails at once (see the
+# loop below).
+# shellcheck source=scripts/modules.sh
+source "$(dirname "$0")/scripts/modules.sh" || exit 1
+MODULES="$(select_modules "${PERF_MODULES:-}")" || exit 1
+echo "==> k6 modules: $(echo "$MODULES" | tr '\n' ' ')"
+
 if [ -z "${IMAGE_REF:-}" ]; then
     echo "==> [0/4] IMAGE_REF is empty: building template-api:local from development.Dockerfile..."
     IMAGE_REF="template-api:local" # change api name
@@ -34,21 +41,35 @@ if [ ! -f "$CICD_DIR/tests/k6/coverage.js" ]; then
     git clone --quiet --depth 1 --branch "$CICD_VERSION" https://github.com/mairie360/CICD "$CICD_DIR" || exit 1
 fi
 
-echo "==> [1/4] Starting the stack and the k6 load test..."
-docker compose -f "$COMPOSE_FILE" up -d
+# One pass per module (scripts/modules.sh, MAIR-1406): the template has a single one, `server`,
+# which covers the whole API. TEST_MODULES narrows the list (one module per job of the CI matrix of
+# the staging promotion), as PERF_MODULES does locally; `all` or nothing runs every module.
+EXIT_CODE=0
+FAILED=""
+for K6_MODULE in $MODULES; do
+    export K6_MODULE
+    echo "==> [$K6_MODULE 1/4] Starting the stack and the k6 load test..."
+    docker compose -f "$COMPOSE_FILE" up -d
 
-echo "==> [2/4] Waiting for the k6 load test to finish..."
-docker compose -f "$COMPOSE_FILE" wait "$SERVICE_NAME"
-EXIT_CODE=$?
+    echo "==> [$K6_MODULE 2/4] Waiting for the k6 load test to finish..."
+    docker compose -f "$COMPOSE_FILE" wait "$SERVICE_NAME"
+    MODULE_EXIT=$?
 
-echo "==> [3/4] Report (logs)..."
-docker compose -f "$COMPOSE_FILE" logs "$SERVICE_NAME"
+    echo "==> [$K6_MODULE 3/4] Report (logs)..."
+    docker compose -f "$COMPOSE_FILE" logs "$SERVICE_NAME"
 
-echo "==> [4/4] Cleaning up the containers..."
-docker compose -f "$COMPOSE_FILE" down
+    echo "==> [$K6_MODULE 4/4] Cleaning up the containers..."
+    docker compose -f "$COMPOSE_FILE" down
+
+    echo "==> $K6_MODULE: exit code $MODULE_EXIT"
+    if [ "$MODULE_EXIT" -ne 0 ]; then
+        EXIT_CODE=$MODULE_EXIT
+        FAILED="$FAILED $K6_MODULE"
+    fi
+done
 
 echo "----------------------------------------"
-echo "Final exit code: $EXIT_CODE"
+echo "Final exit code: $EXIT_CODE${FAILED:+ (failed modules:$FAILED)}"
 echo "----------------------------------------"
 
 exit $EXIT_CODE
