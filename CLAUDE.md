@@ -56,7 +56,13 @@ modifying / deleting the resource, an id in the body that differs from the id in
 End-to-end harnesses (what CI runs on `main` after the dev release; each spins up its own stack from a
 standalone compose file, so env/image changes must be mirrored in all of them): `./integration_test.sh`
 (`docker-compose-integration.yml`, newman replaying `tests/postman/collection.json` with
-`tests/postman/environment.json`), `./security_test.sh` (ZAP), `./performance_test.sh` (k6). The
+`tests/postman/environment.json`), `./security_test.sh` (ZAP), `./performance_test.sh` (k6). ZAP and k6 run one pass per module of
+`scripts/modules.sh` (MAIR-1406): the template has one, `server`, the whole API. `TEST_MODULES` (or the
+scripts' own `SECURITY_MODULES` / `PERF_MODULES`; commas or spaces, `all` = every module) narrows a run, and
+`scripts/test-modules.sh <zap|k6>` prints the list for the staging promotion of mairie360/CICD, which runs
+one job per module with `TEST_MODULES=<module>` (`tests/mair_1406_parallel_module_gates.rs`). An API that
+splits its passes lists its modules in `tests/modules.json` and makes `all_modules` read it (see
+Mairie360_API). The
 collection is a Postman v2.1 export; `integration_test.sh` signs its EdDSA JWTs with the run's key
 (`test_secrets.sh`, the Postman sandbox cannot sign EdDSA) and the compose file passes them with `--env-var`:
 `jwt_admin` for the seeded Admin, `jwt_agent` for user 2 from `init-test.sql`, plus `jwt_forged` (Core's `kid`,
