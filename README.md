@@ -55,6 +55,16 @@ fichier par la configuration commune aux autres APIs :
   "extends": [
     "github>mairie360/renovate-config"
   ],
+  "packageRules": [
+    {
+      "description": "The public API of mairie360_api_lib exposes jsonwebtoken types: the lib and jsonwebtoken move in the same PR",
+      "matchPackageNames": [
+        "mairie360_api_lib",
+        "jsonwebtoken"
+      ],
+      "groupName": "mairie360_api_lib and jsonwebtoken"
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",
