@@ -20,11 +20,12 @@ select_modules() {
     local known
     known="$(all_modules)" || return 1
     requested="${requested//,/ }"
-    local name selected=""
+    local name selected="" every=""
     for name in $requested; do
+        # Keep reading: a misspelled name next to `all` must still fail.
         if [ "$name" = "all" ]; then
-            printf '%s\n' "$known"
-            return 0
+            every=1
+            continue
         fi
         if ! grep -qxF -- "$name" <<< "$known"; then
             echo "Unknown module '$name' (known: $(paste -sd ' ' <<< "$known"))" >&2
@@ -32,7 +33,7 @@ select_modules() {
         fi
         grep -qxF -- "$name" <<< "$selected" || selected="$selected$name"$'\n'
     done
-    if [ -z "$selected" ]; then
+    if [ -n "$every" ] || [ -z "$selected" ]; then
         printf '%s\n' "$known"
     else
         printf '%s' "$selected"
