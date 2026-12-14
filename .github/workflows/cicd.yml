@@ -22,6 +22,8 @@ jobs:
     with:
       package_name: template-api # change api name
       cicd_version: v5.18.0
+      # Integration, ZAP and k6 gates on every push to main.
+      main_gates: true
     # Only the secrets the reusable workflow declares, never every secret of the caller.
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
