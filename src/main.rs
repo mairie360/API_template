@@ -17,7 +17,9 @@ use api_template::endpoints::{config, health}; // change api name
 use api_template::request_log::request_logger; // change api name
 
 use mairie360_api_lib::env_manager::{get_critical_env_var, get_env_var};
+use mairie360_api_lib::features::FeatureFlags;
 use mairie360_api_lib::logging::telemetry::{init_telemetry, TracingLogger};
+use mairie360_api_lib::request_log::{hide_query, restore_query, RedactedRootSpanBuilder};
 use mairie360_api_lib::security::{rate_limit_middleware, JwtMiddleware, RateLimiter};
 use mairie360_api_lib::state::AppState;
 
@@ -58,18 +60,29 @@ async fn main() -> std::io::Result<()> {
     let docs_enabled = api_docs_enabled(get_env_var(API_DOCS_ENABLED).as_deref());
     tracing::info!(docs_enabled, "Swagger UI and OpenAPI document served");
 
+    // Feature flags: read once, at startup (the image is promoted without a rebuild). App data of the
+    // whole application, so a module can hide the routes of a feature that is off behind
+    // `mairie360_api_lib::features::feature_gate`.
+    let feature_flags = FeatureFlags::from_env();
+    tracing::info!(feature_flags = %feature_flags, "enabled feature flags");
+    let feature_flags = web::Data::new(feature_flags);
+
     // One limiter for every worker (counters are per pod). `RATE_LIMIT_PER_SECOND=0` disables it.
     let rate_limiter = RateLimiter::from_env();
 
     let server = HttpServer::new(move || {
         App::new()
             .app_data(data.clone())
+            .app_data(feature_flags.clone())
             .app_data(rate_limiter.clone())
             // Method and path only, never the query string (MAIR-290, see `request_log`).
             .wrap(request_logger())
             // One span per request (MAIR-503), including those refused by `JwtMiddleware`; it
-            // continues the `traceparent` of the BFF.
-            .wrap(TracingLogger::default())
+            // continues the `traceparent` of the BFF. The query string is hidden from the span and
+            // given back to the handlers.
+            .wrap(from_fn(restore_query))
+            .wrap(TracingLogger::<RedactedRootSpanBuilder>::new())
+            .wrap(from_fn(hide_query))
             // nosniff, and text/plain on the plain-text answers (MAIR-262).
             .wrap(api_template::endpoints::headers::default_headers())
             // 1. Swagger UI and the OpenAPI document (public), only where explicitly enabled:
