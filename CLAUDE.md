@@ -150,7 +150,7 @@ public key alone is a valid configuration.
 - The test stacks (integration, ZAP, k6, GDPR marker) require `JWT_PUBLIC_KEY` (`${JWT_PUBLIC_KEY:?…}`): their
   `*_test.sh` script sources `test_secrets.sh`, which generates a fresh Ed25519 key pair per run, exports the public
   key and signs the runners' tokens with the private one like Core does (`sign_jwt <sub> <role> <ttl> [key]`,
-  `sign_jwt_file` for k6, whose WebCrypto cannot sign Ed25519). The private key never reaches the API and nothing is
+  `sign_jwt_file` for k6, whose WebCrypto cannot sign Ed25519: one node process signs the whole file, MAIR-1489, so `node` is needed beside `openssl`). The private key never reaches the API and nothing is
   committed: run the scripts rather than `docker compose up` on those files.
 
 `load-test.js` is built on `coverage.js`: one handler per operation (`"METHOD /path"`), k6 aborts at init
