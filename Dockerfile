@@ -3,7 +3,7 @@
 # Builder, runtime and development.Dockerfile share one Debian release (13 "trixie"), so the
 # binary links against the glibc and OpenSSL the runtime image ships (MAIR-741: Debian 12's
 # distroless libssl3 is unpatched).
-FROM rust:1.100-slim-trixie@sha256:996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c AS builder
+FROM rust:1.100-slim-trixie@sha256:b8045c47a5ba54672e6385f68219693b246593369c73d6c77396e464aae9c128 AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
