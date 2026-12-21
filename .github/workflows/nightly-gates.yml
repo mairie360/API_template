@@ -58,7 +58,7 @@ jobs:
     with:
       stack: apis
       package_name: template-api # change api name
-      cicd_version: v6.5.1
+      cicd_version: v6.7.0
       sha: ${{ needs.check.outputs.sha }}
       dry_run: true
     secrets:
@@ -74,7 +74,7 @@ jobs:
     with:
       stack: apis
       package_name: template-api # change api name
-      cicd_version: v6.5.1
+      cicd_version: v6.7.0
       sha: ${{ needs.check.outputs.sha }}
       dry_run: true
     secrets:
