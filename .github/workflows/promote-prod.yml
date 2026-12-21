@@ -28,7 +28,7 @@ jobs:
     with:
       stack: apis
       package_name: template-api # change api name
-      cicd_version: v6.5.1
+      cicd_version: v6.7.0
       sha: ${{ inputs.sha }}
     secrets:
       N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
